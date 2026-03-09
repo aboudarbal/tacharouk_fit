@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitTrack AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #080612;
+      --surface: rgba(255,255,255,0.05);
+      --border: rgba(255,255,255,0.08);
+      --purple: #a78bfa;
+      --blue: #60a5fa;
+      --green: #4ade80;
+      --orange: #fb923c;
+      --red: #f43f5e;
+      --text: #f1f0ff;
+      --muted: rgba(255,255,255,0.45);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 20% 0%, rgba(120,80,255,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 100%, rgba(60,130,255,0.12) 0%, transparent 60%);
+    }
+    h1,h2,h3 { font-family: 'Syne', sans-serif; }
+
+    /* NAV */
+    nav {
+      position: sticky; top:0; z-index:100;
+      background: rgba(8,6,18,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex; align-items:center; justify-content:space-between;
+    }
+    .logo { display:flex; align-items:center; gap:10px; }
+    .logo-icon { font-size:26px; }
+    .logo-title { font-family:'Syne',sans-serif; font-weight:800; font-size:17px; letter-spacing:1px; }
+    .logo-sub { font-size:10px; color:var(--purple); letter-spacing:3px; }
+    .nav-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+    .nav-tab {
+      padding:6px 13px; border-radius:20px; border:none;
+      cursor:pointer; font-size:12px; font-weight:600;
+      background: var(--surface); color:var(--muted);
+      transition: all 0.25s; font-family:'DM Sans',sans-serif;
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg,var(--purple),var(--blue));
+      color:#fff;
+    }
+
+    /* LAYOUT */
+    .page { display:none; max-width:600px; margin:0 auto; padding:28px 16px 80px; }
+    .page.active { display:block; }
+
+    /* CARDS */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius:18px; padding:18px; margin-bottom:14px;
+    }
+    .card-title { font-size:13px; color:var(--purple); font-weight:700; margin-bottom:12px; }
+
+    /* GRID */
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+
+    /* STAT CARD */
+    .stat-card {
+      background: var(--surface);
+      border-radius:16px; padding:16px;
+      text-align:center; border:1px solid var(--border);
+    }
+    .stat-icon { font-size:22px; margin-bottom:4px; }
+    .stat-val { font-size:22px; font-weight:800; font-family:'Syne',sans-serif; }
+    .stat-label { font-size:11px; color:var(--muted); margin-top:2px; }
+
+    /* INPUTS */
+    label.field-label { font-size:13px; color:var(--purple); font-weight:600; display:block; margin-bottom:6px; }
+    input, select {
+      width:100%; padding:12px 16px;
+      border-radius:12px; border:1px solid rgba(167,139,250,0.25);
+      background:rgba(255,255,255,0.06); color:#fff;
+      font-size:15px; outline:none; font-family:'DM Sans',sans-serif;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color:var(--purple); }
+    select option { background:#1a1040; }
+    .field { margin-bottom:14px; }
+
+    /* BUTTONS */
+    .btn {
+      width:100%; padding:14px; border-radius:14px; border:none;
+      color:#fff; font-weight:700; cursor:pointer; font-size:15px;
+      font-family:'DM Sans',sans-serif; transition:opacity 0.2s; letter-spacing:0.3px;
+    }
+    .btn:hover { opacity:0.88; }
+    .btn:disabled { opacity:0.35; cursor:not-allowed; }
+    .btn-primary { background: linear-gradient(135deg,var(--purple),var(--blue)); }
+    .btn-green  { background: linear-gradient(135deg,var(--purple),var(--green)); }
+    .btn-orange { background: linear-gradient(135deg,var(--orange),var(--red)); }
+    .btn-small {
+      width:auto; padding:5px 10px; font-size:12px; border-radius:8px;
+      background:rgba(244,63,94,0.15); border:1px solid rgba(244,63,94,0.3);
+      color:var(--red);
+    }
+
+    /* GOAL BUTTONS */
+    .goal-btn {
+      padding:12px 8px; border-radius:12px; cursor:pointer;
+      font-size:12px; font-weight:600; text-align:center;
+      border:2px solid var(--border); background:rgba(255,255,255,0.04);
+      color:#fff; transition:all 0.25s; font-family:'DM Sans',sans-serif;
+    }
+    .goal-btn.active { background:rgba(167,139,250,0.15); }
+    .goal-icon { font-size:20px; margin-bottom:4px; }
+
+    /* PROGRESS BAR */
+    .progress-wrap { background:var(--surface); border-radius:16px; padding:16px; }
+    .progress-header { display:flex; justify-content:space-between; margin-bottom:8px; }
+    .progress-label { font-size:13px; color:var(--purple); font-weight:600; }
+    .progress-pct { font-size:13px; font-weight:800; }
+    .progress-track { background:rgba(255,255,255,0.08); border-radius:99px; height:10px; }
+    .progress-fill { height:100%; border-radius:99px; transition:width 0.6s ease; }
+
+    /* HISTORY */
+    .history-row {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.05);
+    }
+    .history-row:last-child { border-bottom:none; }
+
+    /* TABS (nutrition) */
+    .tab-bar { display:flex; gap:8px; margin-bottom:18px; }
+    .tab-btn {
+      flex:1; padding:10px 6px; border-radius:12px;
+      border:2px solid var(--border);
+      background:rgba(255,255,255,0.04); color:#fff;
+      cursor:pointer; font-size:11px; font-weight:600;
+      text-align:center; transition:all 0.25s; font-family:'DM Sans',sans-serif;
+    }
+    .tab-btn.active {
+      border-color:var(--purple);
+      background:rgba(167,139,250,0.13);
+    }
+
+    /* IMAGE UPLOAD */
+    .img-drop {
+      border:2px dashed rgba(167,139,250,0.3);
+      border-radius:16px; padding:24px;
+      text-align:center; margin-bottom:12px;
+      min-height:120px; display:flex; align-items:center; justify-content:center;
+      flex-direction:column; gap:8px;
+    }
+    .img-drop img { width:100%; border-radius:12px; max-height:220px; object-fit:cover; }
+    .upload-label {
+      display:block; padding:12px; border-radius:12px;
+      background:rgba(255,255,255,0.07); text-align:center;
+      cursor:pointer; font-weight:600; font-size:14px; margin-bottom:10px;
+    }
+
+    /* AI BOX */
+    .ai-loading {
+      margin-top:16px; padding:22px;
+      background:rgba(167,139,250,0.08); border-radius:16px; text-align:center;
+    }
+    .ai-loading .pulse { font-size:30px; animation:pulse 1.4s infinite; display:block; margin-bottom:8px; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .ai-response {
+      margin-top:16px; padding:20px;
+      background:var(--surface); border-radius:16px;
+      border:1px solid rgba(167,139,250,0.25);
+      line-height:1.75; font-size:14px; color:rgba(255,255,255,0.85);
+      white-space:pre-wrap; display:none;
+    }
+    .ai-response-title { font-size:13px; color:var(--purple); font-weight:700; margin-bottom:10px; }
+
+    /* PAGE HEADER */
+    .page-header { text-align:center; margin-bottom:28px; }
+    .page-header .emoji { font-size:46px; margin-bottom:8px; display:block; }
+    .page-header h2 { font-size:24px; font-weight:800; }
+    .page-header p { color:var(--purple); margin-top:4px; font-size:14px; }
+
+    /* QUICK ACTIONS */
+    .quick-btn {
+      padding:14px 10px; border-radius:12px;
+      border:1px solid rgba(167,139,250,0.18);
+      background:rgba(167,139,250,0.07);
+      color:#fff; cursor:pointer; font-size:12px; font-weight:600;
+      text-align:center; font-family:'DM Sans',sans-serif; transition:all 0.2s;
+    }
+    .quick-btn:hover { background:rgba(167,139,250,0.15); }
+    .quick-btn .qi { font-size:20px; margin-bottom:4px; display:block; }
+
+    /* BMI */
+    .bmi-val { font-size:52px; font-weight:900; font-family:'Syne',sans-serif; text-align:center; }
+    .bmi-label { text-align:center; color:var(--muted); margin-top:4px; }
+
+    /* ROW */
+    .row { display:flex; gap:10px; }
+    .row input { flex:1; }
+
+    /* API KEY BANNER */
+    .api-banner {
+      background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3);
+      border-radius:12px; padding:12px 16px; margin-bottom:16px; font-size:13px;
+      color:rgba(255,255,255,0.8); display:none;
+    }
+
+    @media(max-width:480px) {
+      .nav-tab { padding:5px 9px; font-size:11px; }
+      .logo-title { font-size:15px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <span class="logo-icon">⚖️</span>
+    <div>
+      <div class="logo-title">FitTrack AI</div>
+      <div class="logo-sub">SUIVI INTELLIGENT</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="goTo(0)">Profil</button>
+    <button class="nav-tab" onclick="goTo(1)">Poids</button>
+    <button class="nav-tab" onclick="goTo(2)">Nutrition</button>
+    <button class="nav-tab" onclick="goTo(3)">Analyse</button>
+  </div>
+</nav>
+
+<!-- ===================== PAGE 0: PROFIL ===================== -->
+<div class="page active" id="page-0">
+  <div class="page-header">
+    <span class="emoji">👤</span>
+    <h2>Votre Profil</h2>
+    <p>Personnalisez votre expérience</p>
+  </div>
+
+  <div class="api-banner" id="api-banner">
+    ⚠️ Clé API manquante — les fonctions IA ne marcheront pas. Ajoutez votre clé Anthropic ci-dessous.
+  </div>
+
+  <div class="field">
+    <label class="field-label">Clé API Anthropic</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." oninput="saveApiKey()" />
+    <div style="font-size:11px;color:var(--muted);margin-top:5px;">
+      Obtenez votre clé sur <a href="https://console.anthropic.com" target="_blank" style="color:var(--purple)">console.anthropic.com</a> — stockée localement, jamais envoyée ailleurs.
+    </div>
+  </div>
+
+  <div class="field"><label class="field-label">Prénom</label><input type="text" id="p-name" placeholder="Mohamed" oninput="saveProfile()" /></div>
+  <div class="field"><label class="field-label">Âge</label><input type="number" id="p-age" placeholder="25" oninput="saveProfile()" /></div>
+  <div class="field"><label class="field-label">Taille (cm)</label><input type="number" id="p-height" placeholder="175" oninput="saveProfile()" /></div>
+  <div class="field"><label class="field-label">Poids actuel (kg)</label><input type="number" id="p-cw" placeholder="80" oninput="saveProfile()" /></div>
+  <div class="field"><label class="field-label">Poids cible (kg)</label><input type="number" id="p-tw" placeholder="70" oninput="saveProfile()" /></div>
+
+  <div class="field">
+    <label class="field-label">Objectif</label>
+    <div class="grid-3">
+      <button class="goal-btn active" id="goal-lose" onclick="setGoal('lose')">
+        <div class="goal-icon">📉</div>Perdre du poids
+      </button>
+      <button class="goal-btn" id="goal-gain" onclick="setGoal('gain')">
+        <div class="goal-icon">📈</div>Prendre de la masse
+      </button>
+      <button class="goal-btn" id="goal-maintain" onclick="setGoal('maintain')">
+        <div class="goal-icon">⚖️</div>Maintenir
+      </button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="field-label">Niveau d'activité</label>
+    <select id="p-activity" onchange="saveProfile()">
+      <option value="sedentary">Sédentaire</option>
+      <option value="light">Légèrement actif</option>
+      <option value="moderate" selected>Modérément actif</option>
+      <option value="active">Très actif</option>
+      <option value="athlete">Athlète</option>
+    </select>
+  </div>
+
+  <button class="btn btn-primary" onclick="goTo(1)" style="margin-top:8px">Continuer →</button>
+</div>
+
+<!-- ===================== PAGE 1: POIDS ===================== -->
+<div class="page" id="page-1">
+  <div class="page-header">
+    <span class="emoji">📊</span>
+    <h2>Suivi du Poids</h2>
+    <p id="weight-greeting"></p>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:14px">
+    <div class="stat-card">
+      <div class="stat-icon">⚖️</div>
+      <div class="stat-val" id="stat-cw" style="color:var(--blue)">—</div>
+      <div class="stat-label">Poids actuel</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" id="stat-goal-icon">🎯</div>
+      <div class="stat-val" id="stat-tw" style="color:var(--purple)">—</div>
+      <div class="stat-label">Objectif</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🧮</div>
+      <div class="stat-val" id="stat-bmi" style="color:var(--green)">—</div>
+      <div class="stat-label">IMC</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📝</div>
+      <div class="stat-val" id="stat-count" style="color:var(--orange)">0</div>
+      <div class="stat-label">Mesures</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap" style="margin-bottom:14px" id="progress-section">
+    <div class="progress-header">
+      <span class="progress-label">Progression</span>
+      <span class="progress-pct" id="progress-pct" style="color:var(--purple)">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%;background:linear-gradient(90deg,var(--purple),var(--blue))"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <canvas id="weightChart" height="140"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Ajouter une mesure</div>
+    <div class="row">
+      <input type="number" id="new-weight" placeholder="Ex: 78.5" onkeydown="if(event.key==='Enter')logWeight()" />
+      <button class="btn btn-primary" style="width:auto;padding:12px 22px;font-size:20px" onclick="logWeight()">+</button>
+    </div>
+  </div>
+
+  <div class="card" id="history-card" style="display:none">
+    <div class="card-title">Historique</div>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 2: NUTRITION ===================== -->
+<div class="page" id="page-2">
+  <div class="page-header">
+    <span class="emoji">🤖</span>
+    <h2>Nutrition IA</h2>
+    <p>Conseils personnalisés par Claude</p>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-calories" onclick="setNutriTab('calories')">📸 Calories</button>
+    <button class="tab-btn" id="tab-supplements" onclick="setNutriTab('supplements')">💊 Compléments</button>
+    <button class="tab-btn" id="tab-repas" onclick="setNutriTab('repas')">🍽️ Plan Repas</button>
+  </div>
+
+  <!-- Calories panel -->
+  <div id="panel-calories">
+    <div class="img-drop" id="img-drop">
+      <span style="font-size:38px">🍽️</span>
+      <span style="color:var(--muted);font-size:14px">Prenez une photo de votre repas</span>
+    </div>
+    <label class="upload-label">
+      📷 Choisir une photo
+      <input type="file" accept="image/*" onchange="handleImage(event)" style="display:none" />
+    </label>
+    <button class="btn btn-primary" id="btn-analyze-cal" onclick="analyze('calories')" disabled>🔍 Analyser les calories</button>
+  </div>
+
+  <!-- Supplements panel -->
+  <div id="panel-supplements" style="display:none">
+    <div class="card">
+      <p style="color:rgba(255,255,255,0.7);font-size:14px;line-height:1.65">
+        L'IA analysera votre profil et objectif pour recommander les meilleurs compléments alimentaires adaptés.
+      </p>
+    </div>
+    <button class="btn btn-green" onclick="analyze('supplements')">💊 Obtenir mes recommandations</button>
+  </div>
+
+  <!-- Repas panel -->
+  <div id="panel-repas" style="display:none">
+    <div class="card">
+      <p style="color:rgba(255,255,255,0.7);font-size:14px;line-height:1.65">
+        Recevez un plan repas complet pour une journée, adapté à votre objectif avec le détail calorique.
+      </p>
+    </div>
+    <button class="btn btn-orange" onclick="analyze('repas')">🍽️ Générer mon plan repas</button>
+  </div>
+
+  <div class="ai-loading" id="ai-loading" style="display:none">
+    <span class="pulse">⚡</span>
+    <p style="color:var(--purple);font-weight:600;margin:0">Claude analyse vos données...</p>
+  </div>
+  <div class="ai-response" id="ai-response">
+    <div class="ai-response-title">🤖 Réponse de Claude</div>
+    <div id="ai-response-text"></div>
+  </div>
+</div>
+
+<!-- ===================== PAGE 3: ANALYSE ===================== -->
+<div class="page" id="page-3">
+  <div class="page-header">
+    <span class="emoji">📈</span>
+    <h2>Analyse Globale</h2>
+    <p>Votre bilan complet</p>
+  </div>
+
+  <div class="card" style="border-color:rgba(96,165,250,0.25)">
+    <div class="card-title" style="color:var(--blue)">📊 Votre IMC</div>
+    <div class="bmi-val" id="analyse-bmi">—</div>
+    <div class="bmi-label" id="analyse-bmi-label"></div>
+  </div>
+
+  <div class="card" id="analyse-goal-card">
+    <div class="card-title" id="analyse-goal-title">🎯 Objectif en cours</div>
+    <div id="analyse-goal-body" style="font-size:14px;color:rgba(255,255,255,0.7);line-height:1.8"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚡ Actions rapides</div>
+    <div class="grid-2">
+      <button class="quick-btn" onclick="goTo(1)"><span class="qi">⚖️</span>Peser aujourd'hui</button>
+      <button class="quick-btn" onclick="goTo(2);setNutriTab('calories')"><span class="qi">📷</span>Analyser repas</button>
+      <button class="quick-btn" onclick="goTo(2);setNutriTab('supplements')"><span class="qi">💊</span>Mes compléments</button>
+      <button class="quick-btn" onclick="goTo(2);setNutriTab('repas')"><span class="qi">🍽️</span>Plan du jour</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const GOAL_META = {
+  lose:     { label:'Perdre du poids',    icon:'📉', color:'#4ade80' },
+  gain:     { label:'Prendre de la masse',icon:'📈', color:'#fb923c' },
+  maintain: { label:'Maintenir',          icon:'⚖️', color:'#60a5fa' },
+};
+
+let state = {
+  profile: { name:'', age:'', height:'', currentWeight:'', targetWeight:'', goal:'lose', activityLevel:'moderate' },
+  weightLog: [],
+  apiKey: '',
+};
+let mealImageBase64 = null;
+let currentNutriTab = 'calories';
+let weightChart = null;
+
+// ============================================================
+// PERSISTENCE
+// ============================================================
+function save() { localStorage.setItem('fittrack_v2', JSON.stringify(state)); }
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem('fittrack_v2'));
+    if (d) state = d;
+  } catch(e) {}
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload = () => {
+  load();
+  const p = state.profile;
+  document.getElementById('p-name').value     = p.name || '';
+  document.getElementById('p-age').value      = p.age || '';
+  document.getElementById('p-height').value   = p.height || '';
+  document.getElementById('p-cw').value       = p.currentWeight || '';
+  document.getElementById('p-tw').value       = p.targetWeight || '';
+  document.getElementById('p-activity').value = p.activityLevel || 'moderate';
+  document.getElementById('apiKey').value     = state.apiKey || '';
+  setGoal(p.goal || 'lose', false);
+  if (!state.apiKey) document.getElementById('api-banner').style.display = 'block';
+  renderWeightPage();
+  renderAnalysePage();
+};
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goTo(i) {
+  document.querySelectorAll('.page').forEach((p,j) => p.classList.toggle('active', j===i));
+  document.querySelectorAll('.nav-tab').forEach((t,j) => t.classList.toggle('active', j===i));
+  if (i===1) renderWeightPage();
+  if (i===3) renderAnalysePage();
+}
+
+// ============================================================
+// PROFILE
+// ============================================================
+function saveProfile() {
+  state.profile = {
+    name:          document.getElementById('p-name').value,
+    age:           document.getElementById('p-age').value,
+    height:        document.getElementById('p-height').value,
+    currentWeight: document.getElementById('p-cw').value,
+    targetWeight:  document.getElementById('p-tw').value,
+    goal:          state.profile.goal,
+    activityLevel: document.getElementById('p-activity').value,
+  };
+  save();
+}
+
+function saveApiKey() {
+  state.apiKey = document.getElementById('apiKey').value.trim();
+  document.getElementById('api-banner').style.display = state.apiKey ? 'none' : 'block';
+  save();
+}
+
+function setGoal(g, doSave=true) {
+  state.profile.goal = g;
+  Object.keys(GOAL_META).forEach(k => {
+    const btn = document.getElementById('goal-'+k);
+    if (!btn) return;
+    btn.classList.toggle('active', k===g);
+    btn.style.borderColor = k===g ? GOAL_META[k].color : 'rgba(255,255,255,0.08)';
+  });
+  if (doSave) save();
+}
+
+// ============================================================
+// WEIGHT
+// ============================================================
+function renderWeightPage() {
+  const p = state.profile;
+  const log = state.weightLog;
+  const latest = log.length ? log[log.length-1].weight : parseFloat(p.currentWeight)||0;
+  const bmi = calcBMI(parseFloat(p.currentWeight), parseFloat(p.height));
+  const prog = calcProgress(p.currentWeight, latest, p.targetWeight);
+  const gm = GOAL_META[p.goal] || GOAL_META.lose;
+
+  document.getElementById('weight-greeting').textContent = p.name ? `Bonjour, ${p.name} 👋` : '';
+  document.getElementById('stat-cw').textContent  = latest ? `${latest} kg` : '—';
+  document.getElementById('stat-tw').textContent  = p.targetWeight ? `${p.targetWeight} kg` : '—';
+  document.getElementById('stat-bmi').textContent = bmi || '—';
+  document.getElementById('stat-count').textContent = log.length;
+  document.getElementById('stat-goal-icon').textContent = gm.icon;
+  document.getElementById('stat-tw').style.color  = gm.color;
+
+  document.getElementById('progress-pct').textContent = prog+'%';
+  document.getElementById('progress-pct').style.color = gm.color;
+  document.getElementById('progress-fill').style.width = prog+'%';
+  document.getElementById('progress-fill').style.background = `linear-gradient(90deg,#a78bfa,${gm.color})`;
+
+  // Chart
+  const ctx = document.getElementById('weightChart').getContext('2d');
+  if (weightChart) weightChart.destroy();
+  if (log.length > 0) {
+    weightChart = new Chart(ctx, {
+      type:'line',
+      data: {
+        labels: log.map(e=>e.date),
+        datasets:[{ data: log.map(e=>e.weight), borderColor:'#a78bfa', backgroundColor:'rgba(167,139,250,0.1)', borderWidth:2, pointBackgroundColor:'#60a5fa', pointRadius:4, tension:0.3 }]
+      },
+      options:{
+        plugins:{ legend:{display:false} },
+        scales:{
+          x:{ ticks:{color:'rgba(255,255,255,0.4)',font:{size:11}}, grid:{color:'rgba(255,255,255,0.05)'} },
+          y:{ ticks:{color:'rgba(255,255,255,0.4)',font:{size:11}}, grid:{color:'rgba(255,255,255,0.05)'} }
+        }
+      }
+    });
+  }
+
+  // History
+  const histCard = document.getElementById('history-card');
+  const histList = document.getElementById('history-list');
+  if (log.length) {
+    histCard.style.display = 'block';
+    histList.innerHTML = [...log].reverse().map(e => `
+      <div class="history-row">
+        <span style="color:var(--muted);font-size:14px">${e.date}</span>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="font-weight:800;color:var(--blue)">${e.weight} kg</span>
+          <button class="btn btn-small" onclick="removeEntry(${e.id})">✕</button>
+        </div>
+      </div>`).join('');
+  } else {
+    histCard.style.display = 'none';
+  }
+}
+
+function logWeight() {
+  const val = parseFloat(document.getElementById('new-weight').value);
+  if (!val) return;
+  state.weightLog.push({ id:Date.now(), date:new Date().toLocaleDateString('fr-FR'), weight:val });
+  document.getElementById('new-weight').value = '';
+  save();
+  renderWeightPage();
+}
+
+function removeEntry(id) {
+  state.weightLog = state.weightLog.filter(e=>e.id!==id);
+  save();
+  renderWeightPage();
+}
+
+// ============================================================
+// NUTRITION AI
+// ============================================================
+function setNutriTab(tab) {
+  currentNutriTab = tab;
+  ['calories','supplements','repas'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('panel-'+t).style.display = t===tab ? 'block' : 'none';
+  });
+  document.getElementById('ai-response').style.display = 'none';
+  document.getElementById('ai-loading').style.display = 'none';
+}
+
+function handleImage(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const drop = document.getElementById('img-drop');
+  drop.innerHTML = `<img src="${URL.createObjectURL(file)}" />`;
+  const reader = new FileReader();
+  reader.onload = () => {
+    mealImageBase64 = reader.result.split(',')[1];
+    document.getElementById('btn-analyze-cal').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyze(type) {
+  if (!state.apiKey) { alert('⚠️ Ajoutez votre clé API Anthropic dans l\'onglet Profil'); return; }
+
+  document.getElementById('ai-loading').style.display = 'block';
+  document.getElementById('ai-response').style.display = 'none';
+
+  const p = state.profile;
+  const gm = GOAL_META[p.goal] || GOAL_META.lose;
+  const bmi = calcBMI(parseFloat(p.currentWeight), parseFloat(p.height));
+
+  let prompt = '';
+  if (type==='calories') {
+    prompt = `Tu es un expert nutritionniste. Analyse cette photo de repas et estime:\n1. Les calories totales approximatives\n2. Les macronutriments (protéines, glucides, lipides)\n3. Si ce repas est adapté pour quelqu'un qui veut "${gm.label}"\n4. Des conseils pour améliorer ce repas\nRéponds en français, de façon structurée.`;
+  } else if (type==='supplements') {
+    prompt = `Tu es un expert en nutrition sportive. Profil:\n- Objectif: ${gm.label}\n- Poids: ${p.currentWeight}kg → ${p.targetWeight}kg\n- Âge: ${p.age} ans / Taille: ${p.height}cm\n- Activité: ${p.activityLevel} / IMC: ${bmi}\n\nRecommande les compléments les plus adaptés avec dosages et moment de prise. Réponds en français.`;
+  } else {
+    prompt = `Tu es un chef nutritionniste. Plan repas journalier pour:\n- Objectif: ${gm.label}\n- Poids: ${p.currentWeight}kg → ${p.targetWeight}kg\n- Âge: ${p.age} ans / Activité: ${p.activityLevel}\n\nInclus petit-déjeuner, déjeuner, dîner, collations avec calories. Total calorique journalier. Réponds en français.`;
+  }
+
+  const content = [];
+  if (type==='calories' && mealImageBase64) {
+    content.push({ type:'image', source:{ type:'base64', media_type:'image/jpeg', data:mealImageBase64 } });
+  }
+  content.push({ type:'text', text:prompt });
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'x-api-key':state.apiKey, 'anthropic-version':'2023-06-01' },
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, messages:[{ role:'user', content }] })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.content?.map(c=>c.text||'').join('\n') || 'Pas de réponse.';
+    document.getElementById('ai-response-text').textContent = text;
+    document.getElementById('ai-response').style.display = 'block';
+  } catch(err) {
+    document.getElementById('ai-response-text').textContent = 'Erreur: ' + err.message;
+    document.getElementById('ai-response').style.display = 'block';
+  }
+  document.getElementById('ai-loading').style.display = 'none';
+}
+
+// ============================================================
+// ANALYSE PAGE
+// ============================================================
+function renderAnalysePage() {
+  const p = state.profile;
+  const log = state.weightLog;
+  const latest = log.length ? log[log.length-1].weight : parseFloat(p.currentWeight)||0;
+  const bmi = calcBMI(parseFloat(p.currentWeight), parseFloat(p.height));
+  const bmiVal = parseFloat(bmi);
+  const bmiColor = !bmi ? '#60a5fa' : bmiVal<18.5?'#fb923c':bmiVal<25?'#4ade80':bmiVal<30?'#fb923c':'#f43f5e';
+  const bmiLabel = !bmi?'':bmiVal<18.5?'Insuffisance pondérale':bmiVal<25?'Poids normal ✅':bmiVal<30?'Surpoids':'Obésité';
+  const gm = GOAL_META[p.goal] || GOAL_META.lose;
+  const prog = calcProgress(p.currentWeight, latest, p.targetWeight);
+  const diff = p.currentWeight && p.targetWeight ? Math.abs(parseFloat(p.targetWeight)-parseFloat(p.currentWeight)).toFixed(1) : null;
+
+  document.getElementById('analyse-bmi').textContent  = bmi || '—';
+  document.getElementById('analyse-bmi').style.color   = bmiColor;
+  document.getElementById('analyse-bmi-label').textContent = bmiLabel;
+  document.getElementById('analyse-goal-title').textContent = `${gm.icon} Objectif en cours`;
+  document.getElementById('analyse-goal-title').style.color = gm.color;
+  document.getElementById('analyse-goal-card').style.borderColor = gm.color+'44';
+
+  if (p.currentWeight && p.targetWeight) {
+    document.getElementById('analyse-goal-body').innerHTML = `
+      Poids de départ: <strong>${p.currentWeight} kg</strong><br>
+      Poids cible: <strong>${p.targetWeight} kg</strong><br>
+      À ${p.goal==='lose'?'perdre':'gagner'}: <strong style="color:${gm.color}">${diff} kg</strong><br>
+      Progression: <strong style="color:${gm.color}">${prog}%</strong>`;
+  } else {
+    document.getElementById('analyse-goal-body').textContent = 'Complétez votre profil pour voir votre analyse.';
+  }
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function calcBMI(w, h) {
+  if (!w||!h) return null;
+  return (w/Math.pow(h/100,2)).toFixed(1);
+}
+function calcProgress(start, current, target) {
+  if (!start||!current||!target) return 0;
+  const s=parseFloat(start), c=parseFloat(current), t=parseFloat(target);
+  if (s===t) return 0;
+  return Math.min(Math.max(((s-c)/(s-t))*100,0),100).toFixed(0);
+}
+</script>
+</body>
+</html>
